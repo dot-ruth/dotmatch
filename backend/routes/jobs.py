@@ -24,6 +24,9 @@ from services.resume_service import (
 )
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
+
+
+@router.get("/", response_model=PaginatedJobs)
 async def list_jobs(
     remote_only: bool | None = Query(default=None, description="Filter remote jobs only"),
     worldwide_only: bool | None = Query(default=None, description="Filter jobs open worldwide (work from Ethiopia)"),

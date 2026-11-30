@@ -1,10 +1,10 @@
 # DotMatch
 
-Software engineering jobs aggregated from 15 sources into one place.
+Software engineering jobs aggregated from 27 sources into one place.
 
 ## What it does
 
-DotMatch scrapes job listings from 15 sources (job boards, RSS feeds, and company career pages) and displays them in a clean, searchable interface. No login required — just click "Discover Jobs" and browse.
+DotMatch scrapes job listings from 27 sources (job boards, RSS feeds, and company career pages) and displays them in a clean, searchable interface. No login required — just click "Discover Jobs" and browse.
 
 **Job Sources:**
 - RemoteOK
@@ -22,8 +22,20 @@ DotMatch scrapes job listings from 15 sources (job boards, RSS feeds, and compan
 - Ashby
 - Torre
 - HN Hiring
+- WellFound
+- Talentmate
+- Cord
+- Jobgether
+- YO AI Labs
+- Adzzat
+- SME Careers
+- Terac
+- ZipRecruiter
+- SWE List
+- Jooble
+- Jobright
 
-Jobs are filtered toward software engineering roles; rare non-dev strays from source tags can slip through.
+Jobs are filtered toward software engineering roles; rare non-dev strays from source tags can slip through. AI-training boards (YO AI Labs, Adzzat, SME Careers, Terac) are filtered to technical and AI-evaluation tasks.
 
 ## Tech Stack
 
@@ -126,6 +138,7 @@ Everything is optional — local dev works with the defaults.
 | `DOTMATCH_CORS_ORIGINS` | backend | `http://localhost:3000,http://127.0.0.1:3000` | Browser origins allowed to call the API (comma separated, or `*`) |
 | `DOTMATCH_DISCOVER_TOKEN` | backend | unset | When set, `POST /api/jobs/discover` requires this secret (`X-Discover-Token`); when unset, discovery only accepts requests from `127.0.0.1`/`::1` |
 | `DOTMATCH_SNAPSHOT` | backend | `backend/data/store.json` | Where the job/resume snapshot is written |
+| `JOOBLE_API_KEY` | backend | unset | Jooble API key; when unset the Jooble source is skipped |
 
 `POST /api/jobs/discover` is also rate limited to 5 calls per client per 10 minutes (HTTP 429). Put a reverse proxy in front if you expose the API publicly, and set both token variables.
 

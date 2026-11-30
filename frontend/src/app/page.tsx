@@ -26,7 +26,7 @@ const navLinks = [
 ];
 
 const features = [
-  { t: "All sources, one search", d: "Fifteen sources in one feed. Cross-board duplicates merged." },
+  { t: "All sources, one search", d: "Twenty-seven sources in one feed. Cross-board duplicates merged." },
   { t: "Sorted by posted date", d: "Newest roles first, measured from the original posting — not the scrape." },
   { t: "Dev-focused", d: "Software engineering roles, filtered at ingest. Rare strays from source tags can slip through." },
   { t: "Salary when listed", d: "Compensation ranges shown on the listings that publish them." },
@@ -47,7 +47,7 @@ const faqs = [
   },
   {
     q: "Where do the jobs come from?",
-    a: "Fifteen sources — public job boards, RSS feeds, and company career pages (via Lever and Ashby). Listings link back to the original posting — on the board it came from, or on the employer's own application page.",
+    a: "Twenty-seven sources — public job boards, RSS feeds, and company career pages (via Lever and Ashby). Listings link back to the original posting — on the board it came from, or on the employer's own application page.",
   },
   {
     q: "Do I have to upload my resume?",
@@ -113,7 +113,7 @@ export default function HomePage() {
             <div>
               <p className="rise rise-1 inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-forest dark:text-forest-muted font-bold mb-5">
                 <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-forest dark:bg-forest-muted" />
-                15 sources · one search
+                27 sources · one search
               </p>
               <h1
                 style={{ fontFamily: GROTESK }}
@@ -167,7 +167,7 @@ export default function HomePage() {
               </h1>
 
               <p className="rise rise-3 mt-7 text-[15px] leading-relaxed text-muted dark:text-muted-dark max-w-[420px]">
-                Dev roles from 15 sources, scored against your resume. Free, no login.
+                Dev roles from 27 sources, scored against your resume. Free, no login.
               </p>
 
               <div className="rise rise-4 mt-8 flex items-center gap-4 flex-wrap">
@@ -296,7 +296,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-6 lg:px-12 py-16 lg:py-24 border-t border-border/60 dark:border-border-dark/60">
         <Reveal>
           <h2 style={{ fontFamily: GROTESK }} className="font-bold tracking-tight text-[28px] sm:text-[36px] text-balance max-w-[20ch]">
-            Job hunting shouldn&apos;t mean checking fifteen tabs every morning.
+            Job hunting shouldn&apos;t mean checking twenty-seven tabs every morning.
           </h2>
         </Reveal>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10 mt-12">

@@ -26,7 +26,7 @@ const STEPS: Step[] = [
   {
     n: "01",
     t: "Aggregate",
-    d: "Software roles from 15 sources land in one feed. Cross-board duplicates merged, sorted by posted date.",
+    d: "Software roles from 27 sources land in one feed. Cross-board duplicates merged, sorted by posted date.",
     viz: <VizAggregate />,
   },
   {
@@ -99,7 +99,7 @@ function VizAggregate() {
     >
       <div className="flex items-center justify-between mb-2 border-b border-border/70 dark:border-white/10 pb-2">
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-subtle dark:text-subtle-dark">
-          15 sources → 1 feed
+          27 sources → 1 feed
         </span>
         <span className="font-mono text-[9px] font-bold text-forest dark:text-forest-muted tabular-nums">
           deduped
@@ -289,7 +289,7 @@ export default function HowItWorks() {
           Four steps to your next role
         </h2>
         <p className="mt-3 text-center text-[15px] text-muted dark:text-muted-dark max-w-[54ch] mx-auto leading-relaxed">
-          Fifteen boards in, one link out — follow a job from the scrape to the
+          Twenty-seven boards in, one link out — follow a job from the scrape to the
           application.
         </p>
       </Reveal>

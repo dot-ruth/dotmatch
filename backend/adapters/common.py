@@ -47,6 +47,26 @@ def is_dev_job(title: str) -> bool:
     return any(kw in title.lower() for kw in DEV_TITLE_KEYWORDS)
 
 
+TECH_CONTEXT_KEYWORDS = (
+    "software", "developer", "engineer", "programmer", "programming", "coding",
+    "python", "javascript", "typescript", "java", "golang", "rust", "react", "node",
+    "frontend", "front-end", "backend", "back-end", "fullstack", "full-stack",
+    "devops", "sre", "site reliability", "data engineer", "data scien",
+    "machine learning", "data annotat", "annotation", "prompt", "llm", "benchmark",
+    "rtl", "cuda", "gpu", "cloud", "linux", "terminal", "infrastructure",
+    "web scraping", "web design", "ui/ux", "quality assurance", "security",
+    "technical", "ai trainer", "ai data trainer", "ai domain expert", "ai platform",
+    "ai model", "ai evaluation", "ai benchmark", "swe ", "code review",
+    "coding task", "program bench", "competitive programming",
+)
+
+
+def is_tech_job(title: str) -> bool:
+    """Broader relevance check for AI-training boards that mix technical tasks."""
+    text = title.lower()
+    return is_dev_job(title) or any(kw in text for kw in TECH_CONTEXT_KEYWORDS)
+
+
 def parse_iso_date(date_str: str | None) -> str | None:
     """Parse an ISO 8601 date string and return normalized ISO string."""
     if not date_str:
