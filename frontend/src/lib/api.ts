@@ -17,8 +17,8 @@ class ApiClient {
     const response = await fetch(url, { ...config, headers });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: "An error occurred" }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
+      const body: unknown = await response.json().catch(() => null);
+      throw new Error(extractDetail(body) || `HTTP ${response.status}`);
     }
     return response.json();
   }
@@ -69,6 +69,25 @@ class ApiClient {
   async draftCoverLetter(payload: CoverLetterRequest) {
     return this.post<CoverLetterResponse>("/api/jobs/cover-letter", payload);
   }
+}
+
+/** Pull a human-readable message out of a FastAPI error body ({"detail": ...}). */
+function extractDetail(body: unknown): string {
+  if (!body || typeof body !== "object" || !("detail" in body)) return "";
+  const detail = (body as { detail: unknown }).detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    // FastAPI validation errors: [{ loc, msg, type }, ...]
+    return detail
+      .map((item) =>
+        item && typeof item === "object" && "msg" in item
+          ? String((item as { msg: unknown }).msg)
+          : "",
+      )
+      .filter(Boolean)
+      .join(" ");
+  }
+  return "";
 }
 
 function toQuery(params?: Record<string, unknown>): string {

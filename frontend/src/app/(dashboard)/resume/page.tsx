@@ -34,8 +34,8 @@ export default function ResumePage() {
         setMatchedJobs(matched);
         rememberMatched(matched);
       }
-    } catch {
-      setLoadError("We couldn't load your resume details or matches. Check your connection and try again.");
+    } catch (e) {
+      setLoadError(loadFailureMessage(e));
     } finally {
       setLoading(false);
     }
@@ -225,4 +225,14 @@ export default function ResumePage() {
       )}
     </div>
   );
+}
+
+/** Turn a failed load into a message that names the real cause. */
+function loadFailureMessage(error: unknown): string {
+  const base = "We couldn't load your resume details or matches.";
+  if (error instanceof TypeError) {
+    return `${base} Check your connection and try again.`;
+  }
+  const detail = error instanceof Error ? error.message : "";
+  return detail ? `${base} The server responded: ${detail}.` : `${base} Try again.`;
 }

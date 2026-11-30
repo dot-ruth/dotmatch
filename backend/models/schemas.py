@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Company(BaseModel):
@@ -23,6 +23,19 @@ class Job(BaseModel):
     deadline: str | None = None
     applied_at: str | None = None
     created_at: str = ""
+
+    @field_validator("salary_min", "salary_max", mode="before")
+    @classmethod
+    def coerce_salary_to_int(cls, value: object) -> object:
+        """Round decimal salaries to whole dollars.
+
+        Sources such as remotejobs.org hand back user-typed values like ``2.5``.
+        Without this, one such row makes ``Job(**job)`` raise and every endpoint
+        that serializes jobs (matched, search) returns HTTP 500.
+        """
+        if isinstance(value, float):
+            return int(round(value))
+        return value
 
 
 class PaginatedJobs(BaseModel):
