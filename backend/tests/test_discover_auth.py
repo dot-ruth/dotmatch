@@ -44,12 +44,27 @@ def test_cors_allows_only_configured_origins():
     allowed = client.get("/health", headers={"Origin": "http://localhost:3000"})
     assert allowed.headers.get("access-control-allow-origin") == "http://localhost:3000"
 
+    production = client.get("/health", headers={"Origin": "https://dot-match.vercel.app"})
+    assert production.headers.get("access-control-allow-origin") == "https://dot-match.vercel.app"
+
+    preflight = client.options(
+        "/api/jobs/",
+        headers={
+            "Origin": "https://dot-match.vercel.app",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == "https://dot-match.vercel.app"
+
     blocked = client.get("/health", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in blocked.headers
 
 
 def test_cors_origins_configuration(monkeypatch):
     assert "http://localhost:3000" in cors_origins()
+    assert "https://dot-match.vercel.app" in cors_origins()
 
     monkeypatch.setenv("DOTMATCH_CORS_ORIGINS", "https://app.example, https://jobs.example")
     assert cors_origins() == ["https://app.example", "https://jobs.example"]

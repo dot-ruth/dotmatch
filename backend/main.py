@@ -10,7 +10,11 @@ from routes.jobs import router as jobs_router
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-DEFAULT_CORS_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://dot-match.vercel.app",
+)
 
 
 def cors_origins() -> list[str]:

@@ -135,7 +135,7 @@ Everything is optional — local dev works with the defaults.
 |----------|-------|---------|---------|
 | `NEXT_PUBLIC_API_URL` | frontend | `http://localhost:8001` | Backend base URL |
 | `NEXT_PUBLIC_DISCOVER_TOKEN` | frontend | unset | Sent as `X-Discover-Token` when discovery requires a secret |
-| `DOTMATCH_CORS_ORIGINS` | backend | `http://localhost:3000,http://127.0.0.1:3000` | Browser origins allowed to call the API (comma separated, or `*`) |
+| `DOTMATCH_CORS_ORIGINS` | backend | `http://localhost:3000,http://127.0.0.1:3000,https://dot-match.vercel.app` | Browser origins allowed to call the API (comma separated, or `*`) |
 | `DOTMATCH_DISCOVER_TOKEN` | backend | unset | When set, `POST /api/jobs/discover` requires this secret (`X-Discover-Token`); when unset, discovery only accepts requests from `127.0.0.1`/`::1` |
 | `DOTMATCH_SNAPSHOT` | backend | `backend/data/store.json` | Where the job/resume snapshot is written |
 | `JOOBLE_API_KEY` | backend | unset | Jooble API key; when unset the Jooble source is skipped |
