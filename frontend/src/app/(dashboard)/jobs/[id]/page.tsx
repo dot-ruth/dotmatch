@@ -9,6 +9,7 @@ import { JobSections, derivedRequirements, parseJobSections } from "@/lib/jobCon
 import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import { notifyAppliedChanged } from "@/components/AppliedDrawer";
+import ApplicationPack from "@/components/ApplicationPack";
 
 export default function JobDetailPage() {
   const router = useRouter();
@@ -626,6 +627,8 @@ export default function JobDetailPage() {
                   {applyError}
                 </p>
               )}
+
+              <ApplicationPack jobId={job.id} jobTitle={job.title} />
 
               <div className="mt-5 pt-4 border-t border-border dark:border-border-dark">
                 <div className="flex flex-wrap items-center gap-3">

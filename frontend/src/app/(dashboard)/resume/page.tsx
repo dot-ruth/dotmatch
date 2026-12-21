@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { api, ResumeProfile, MatchedJob } from "@/lib/api";
+import { api, ResumeProfile, ResumeProfileUpdate, MatchedJob } from "@/lib/api";
 import { matchedDeck, saveDeck } from "@/lib/deck";
 import Card from "@/components/Card";
 import Badge from "@/components/Badge";
@@ -17,6 +17,11 @@ export default function ResumePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<ResumeProfileUpdate | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [parsing, setParsing] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const rememberMatched = useCallback((list: MatchedJob[]) => {
     if (list.length > 0) {
@@ -60,6 +65,66 @@ export default function ResumePage() {
     }
   }
 
+  function startEditing() {
+    if (!resume) return;
+    setDraft({
+      raw_text: resume.raw_text,
+      skills: resume.skills,
+      job_titles: resume.job_titles,
+      experience_years: resume.experience_years,
+      education: resume.education,
+    });
+    setEditError(null);
+    setEditing(true);
+  }
+
+  function updateList(field: "skills" | "job_titles" | "education", value: string) {
+    setDraft((current) => current && ({
+      ...current,
+      [field]: value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+    }));
+  }
+
+  async function reparseDraft() {
+    if (!draft || parsing) return;
+    setParsing(true);
+    setEditError(null);
+    try {
+      const parsed = await api.parseResumeText(draft.raw_text);
+      setDraft((current) => current && ({ ...current, ...parsed }));
+    } catch (reason) {
+      setEditError(reason instanceof Error ? reason.message : "Could not re-extract CV details.");
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  async function saveEdits(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!draft || saving) return;
+    setSaving(true);
+    setEditError(null);
+    try {
+      const updated = await api.updateResumeProfile(draft);
+      setResume(updated);
+      setEditing(false);
+      setDraft(null);
+      try {
+        const matched = await api.getMatchedJobs({ limit: 10 });
+        setMatchedJobs(matched);
+        rememberMatched(matched);
+        setLoadError(null);
+      } catch (reason) {
+        const message = reason instanceof Error ? reason.message : "Could not refresh job matches.";
+        setLoadError(`Your CV corrections were saved, but matches could not be refreshed: ${message}`);
+      }
+    } catch (reason) {
+      setEditError(reason instanceof Error ? reason.message : "Could not save your CV corrections.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="p-6 lg:p-10">
@@ -84,6 +149,11 @@ export default function ResumePage() {
         </h1>
         <p className="text-sm text-muted dark:text-muted-dark">
           Upload your resume to get personalized job matches
+        </p>
+        <p className="mt-3 max-w-2xl rounded-lg border border-ember/30 bg-ember/5 px-4 py-3 text-xs leading-relaxed text-muted dark:text-muted-dark" role="note">
+          DotMatch has no accounts yet. Resume matching profiles are shared within a backend
+          instance and stored in its configured snapshot. Use this feature only on a backend
+          you control.
         </p>
       </div>
 
@@ -121,9 +191,12 @@ export default function ResumePage() {
                   Uploaded {new Date(resume.created_at).toLocaleDateString()}
                 </p>
               </div>
-              <Button variant="secondary" size="sm" onClick={() => { setResume(null); setMatchedJobs([]); }}>
-                Replace
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={startEditing}>Edit extracted data</Button>
+                <Button variant="ghost" size="sm" onClick={() => { setResume(null); setMatchedJobs([]); }}>
+                  Replace
+                </Button>
+              </div>
             </div>
 
             {/* Extracted Data */}
@@ -190,6 +263,94 @@ export default function ResumePage() {
                 )}
               </div>
             </div>
+
+            {editing && draft && (
+              <form onSubmit={saveEdits} className="mt-6 space-y-4 border-t border-border dark:border-border-dark pt-5">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink dark:text-ink-dark">Review and correct your CV data</h3>
+                  <p className="mt-1 text-xs text-muted dark:text-muted-dark">
+                    Re-run extraction on the text, then correct the fields as needed. These edits
+                    update job matching and the CV text used for tailored applications.
+                  </p>
+                </div>
+                <label className="block text-xs font-medium text-muted dark:text-muted-dark">
+                  Extracted CV text
+                  <textarea
+                    value={draft.raw_text}
+                    maxLength={30000}
+                    rows={12}
+                    required
+                    onChange={(event) => setDraft({ ...draft, raw_text: event.target.value })}
+                    className="mt-1.5 block w-full rounded-lg border border-border dark:border-border-dark bg-surface dark:bg-surface-dark px-3 py-2 text-sm leading-relaxed text-ink dark:text-ink-dark focus:outline-none focus:ring-2 focus:ring-forest/30"
+                  />
+                </label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  loading={parsing}
+                  disabled={!draft.raw_text.trim()}
+                  onClick={() => void reparseDraft()}
+                >
+                  Re-extract profile details from this text
+                </Button>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-xs font-medium text-muted dark:text-muted-dark">
+                    Skills, one per line
+                    <textarea
+                      value={draft.skills.join("\n")}
+                      rows={5}
+                      onChange={(event) => updateList("skills", event.target.value)}
+                      className="mt-1.5 block w-full rounded-lg border border-border dark:border-border-dark bg-surface dark:bg-surface-dark px-3 py-2 text-sm text-ink dark:text-ink-dark focus:outline-none focus:ring-2 focus:ring-forest/30"
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-muted dark:text-muted-dark">
+                    Job titles, one per line
+                    <textarea
+                      value={draft.job_titles.join("\n")}
+                      rows={5}
+                      onChange={(event) => updateList("job_titles", event.target.value)}
+                      className="mt-1.5 block w-full rounded-lg border border-border dark:border-border-dark bg-surface dark:bg-surface-dark px-3 py-2 text-sm text-ink dark:text-ink-dark focus:outline-none focus:ring-2 focus:ring-forest/30"
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-muted dark:text-muted-dark">
+                    Education, one entry per line
+                    <textarea
+                      value={draft.education.join("\n")}
+                      rows={5}
+                      onChange={(event) => updateList("education", event.target.value)}
+                      className="mt-1.5 block w-full rounded-lg border border-border dark:border-border-dark bg-surface dark:bg-surface-dark px-3 py-2 text-sm text-ink dark:text-ink-dark focus:outline-none focus:ring-2 focus:ring-forest/30"
+                    />
+                  </label>
+                  <label className="block text-xs font-medium text-muted dark:text-muted-dark">
+                    Years of experience
+                    <input
+                      type="number"
+                      min={0}
+                      max={50}
+                      step={0.5}
+                      value={draft.experience_years ?? ""}
+                      onChange={(event) => setDraft({
+                        ...draft,
+                        experience_years: event.target.value ? Number(event.target.value) : null,
+                      })}
+                      className="mt-1.5 block w-full rounded-lg border border-border dark:border-border-dark bg-surface dark:bg-surface-dark px-3 py-2 text-sm text-ink dark:text-ink-dark focus:outline-none focus:ring-2 focus:ring-forest/30"
+                    />
+                  </label>
+                </div>
+                {editError && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{editError}</p>}
+                <div className="flex gap-2">
+                  <Button type="submit" size="sm" loading={saving}>Save corrections</Button>
+                  <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={() => {
+                    setEditing(false);
+                    setDraft(null);
+                    setEditError(null);
+                  }}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            )}
           </Card>
 
           {/* Matched Jobs */}

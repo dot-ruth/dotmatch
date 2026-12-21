@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Company(BaseModel):
@@ -68,6 +68,52 @@ class ResumeProfile(BaseModel):
     created_at: str
 
 
+class ResumeProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    raw_text: str = Field(min_length=1, max_length=30_000)
+    skills: list[str] = Field(max_length=25)
+    job_titles: list[str] = Field(max_length=8)
+    experience_years: float | None = Field(default=None, ge=0, le=50)
+    education: list[str] = Field(max_length=5)
+
+    @field_validator("raw_text")
+    @classmethod
+    def require_resume_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Resume text cannot be empty")
+        return cleaned
+
+    @field_validator("skills", "job_titles", "education")
+    @classmethod
+    def normalize_profile_items(cls, values: list[str]) -> list[str]:
+        return list(dict.fromkeys(value.strip() for value in values if value.strip()))
+
+
+class ResumeTextRequest(BaseModel):
+    raw_text: str = Field(min_length=1, max_length=30_000)
+
+    @field_validator("raw_text")
+    @classmethod
+    def require_resume_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Resume text cannot be empty")
+        return cleaned
+
+
+class ParsedResumeData(BaseModel):
+    skills: list[str]
+    job_titles: list[str]
+    experience_years: float | None
+    education: list[str]
+
+
+class ResumeTextResponse(BaseModel):
+    raw_text: str
+
+
 class CoverLetterRequest(BaseModel):
     job_id: str | None = None
     url: str | None = None
@@ -79,6 +125,16 @@ class CoverLetterResponse(BaseModel):
     text: str
     job_id: str
     matched_skills: list[str]
+
+
+class ApplicationPackResponse(BaseModel):
+    resume_latex: str
+    cover_letter_latex: str
+    resume_pdf_base64: str
+    cover_letter_pdf_base64: str
+    matched_job_skills: list[str]
+    unmatched_job_skills: list[str]
+    review_note: str
 
 
 class MatchedJob(BaseModel):

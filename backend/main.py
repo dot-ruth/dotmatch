@@ -4,11 +4,16 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.requests import Request
 
+from mcp_server import mcp_http_app, mcp_server
 from routes.jobs import router as jobs_router
+from services.rate_limit import RateLimiter
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+MCP_RATE_LIMITER = RateLimiter(max_calls=120, window_seconds=60)
 
 DEFAULT_CORS_ORIGINS = (
     "http://localhost:3000",
@@ -31,7 +36,8 @@ def cors_origins() -> list[str]:
 async def lifespan(app: FastAPI):
     logger.info("Starting DotMatch backend")
     logger.info("CORS origins: %s", ", ".join(cors_origins()))
-    yield
+    async with mcp_server.session_manager.run():
+        yield
 
 
 app = FastAPI(
@@ -55,3 +61,20 @@ app.include_router(jobs_router)
 @app.get("/health")
 async def health_check():
     return {"status": "healthy", "version": "1.0.0"}
+
+
+@app.middleware("http")
+async def limit_public_mcp_requests(request: Request, call_next):
+    if request.url.path == "/mcp":
+        client = request.client.host if request.client else "unknown"
+        if not MCP_RATE_LIMITER.check(client):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "MCP request limit exceeded. Try again shortly."},
+            )
+    return await call_next(request)
+
+
+# The mounted MCP application is deliberately public and read-only. Add it last so
+# the existing API and health routes remain reachable.
+app.mount("/", mcp_http_app)

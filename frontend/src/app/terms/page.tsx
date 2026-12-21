@@ -13,8 +13,16 @@ export default function TermsPage() {
         misrepresent listings, or upload files that are not your own resume.
       </LegalSection>
       <LegalSection title="Resumes">
-        Uploaded resumes are processed in memory to extract skills and score matches.
-        Do not upload anyone else&apos;s personal data.
+        Resume matching stores an extracted profile in the backend process and its
+        configured snapshot. DotMatch currently has no accounts; use resume matching
+        only on a backend instance you control. Do not upload anyone else&apos;s personal
+        data.
+      </LegalSection>
+      <LegalSection title="AI-generated documents">
+        Tailored CVs and cover letters are generated only after you consent to sending
+        the reviewed resume text and job posting to Google Gemini API. Generated
+        documents may contain errors, are not guaranteed to pass any applicant tracking
+        system, and must be reviewed and verified by you before use.
       </LegalSection>
       <LegalSection title="No warranties">
         The service is provided as-is, without warranties of any kind. To the extent

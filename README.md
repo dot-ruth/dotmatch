@@ -43,8 +43,11 @@ Jobs are filtered toward software engineering roles; rare non-dev strays from so
 |-------|-----------|
 | Backend | Python 3.12, FastAPI, httpx |
 | Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS |
+| Agent access | MCP Python SDK, Streamable HTTP |
+| Application documents | Gemini API, LaTeX source, compiled PDFs |
 
-**Zero external dependencies** — no database, no Redis, no API keys needed.
+**No database or Redis required.** Gemini generation is optional and requires a
+server-side API key; public MCP tools expose job listings only.
 
 ## Project Structure
 
@@ -139,8 +142,44 @@ Everything is optional — local dev works with the defaults.
 | `DOTMATCH_DISCOVER_TOKEN` | backend | unset | When set, `POST /api/jobs/discover` requires this secret (`X-Discover-Token`); when unset, discovery only accepts requests from `127.0.0.1`/`::1` |
 | `DOTMATCH_SNAPSHOT` | backend | `backend/data/store.json` | Where the job/resume snapshot is written |
 | `JOOBLE_API_KEY` | backend | unset | Jooble API key; when unset the Jooble source is skipped |
+| `GEMINI_API_KEY` | backend | unset | Enables consent-based CV and cover-letter generation |
+| `GEMINI_MODEL` | backend | `gemini-helium` | Gemini model used for application document generation |
+| `LATEX_COMPILER` | backend | auto-detect | Optional compiler executable/path; otherwise tries Tectonic, pdfLaTeX, XeLaTeX, then LuaLaTeX |
+| `DOTMATCH_MCP_ALLOWED_HOSTS` | backend | localhost only | Comma-separated MCP Host allowlist; set the deployed API hostname |
+| `DOTMATCH_MCP_ALLOWED_ORIGINS` | backend | local frontend origins | Comma-separated browser Origin allowlist for MCP |
 
 `POST /api/jobs/discover` is also rate limited to 5 calls per client per 10 minutes (HTTP 429). Put a reverse proxy in front if you expose the API publicly, and set both token variables.
+
+### Application documents
+
+On a job page, upload a resume and explicitly consent before generation. The request
+sends the reviewed CV text and public job posting to Google Gemini API. An existing
+resume profile is loaded automatically; the extracted text can be corrected before
+generation. The resume page also lets users edit parsed skills, titles, experience,
+education, and source text. Choosing another file for one-time generation does not
+replace the saved profile or persist a second copy. Install Tectonic (recommended) or a
+TeX distribution on the backend host; Tectonic may need outbound network access to fetch
+TeX resources on its first compile. Generation returns an explicit error if no compiler
+is available. The generated structure is single-column and text-based, but no ATS
+compatibility or hiring outcome is guaranteed; review all claims before use. Scanned PDFs
+need OCR before their text can be extracted reliably.
+
+To enable Gemini locally, set `GEMINI_API_KEY` in the backend process environment before
+starting the API (PowerShell: `$env:GEMINI_API_KEY = 'YOUR_ROTATED_KEY'`). Keep it
+server-side; never put it in a `NEXT_PUBLIC_*` variable or commit it to the repository.
+If Gemini returns HTTP 429, check the selected model's quota and billing for that API key
+in Google AI Studio before retrying.
+
+### Remote MCP
+
+The backend serves a Streamable HTTP MCP endpoint at `/mcp`. It provides read-only
+`search_jobs`, `get_job`, and `list_job_sources` tools. These tools expose public job
+listing data only; they do not expose resume profiles, application tracking, discovery,
+or document generation. The endpoint is intentionally unauthenticated because its
+tools expose only public listing data; requests are rate limited. The MCP SDK blocks
+unlisted hosts and origins, so configure `DOTMATCH_MCP_ALLOWED_HOSTS` for the backend's
+public host when deploying. Do not expose personal tools until user authentication
+and per-user storage are implemented.
 
 ### Concurrency
 

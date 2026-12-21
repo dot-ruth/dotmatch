@@ -57,6 +57,23 @@ class ApiClient {
   async getResumeProfile() {
     return this.get<ResumeProfile | null>("/api/jobs/resume/profile");
   }
+  async extractResumeText(file: File) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return this.request<ResumeTextResponse>("/api/jobs/resume/extract", {
+      method: "POST",
+      body: formData,
+    });
+  }
+  async parseResumeText(rawText: string) {
+    return this.post<ParsedResumeData>("/api/jobs/resume/parse", { raw_text: rawText });
+  }
+  async updateResumeProfile(profile: ResumeProfileUpdate) {
+    return this.request<ResumeProfile>("/api/jobs/resume/profile", {
+      method: "PUT",
+      body: JSON.stringify(profile),
+    });
+  }
   async getMatchedJobs(params?: Record<string, unknown>) {
     return this.get<MatchedJob[]>(`/api/jobs/matched${toQuery(params)}`);
   }
@@ -68,6 +85,16 @@ class ApiClient {
   }
   async draftCoverLetter(payload: CoverLetterRequest) {
     return this.post<CoverLetterResponse>("/api/jobs/cover-letter", payload);
+  }
+  async generateApplicationPack(jobId: string, resumeText: string, applicantName: string, consent: boolean) {
+    const formData = new FormData();
+    formData.append("resume_text", resumeText);
+    formData.append("applicant_name", applicantName);
+    formData.append("consent", String(consent));
+    return this.request<ApplicationPackResponse>(`/api/jobs/${encodeURIComponent(jobId)}/application-pack`, {
+      method: "POST",
+      body: formData,
+    });
   }
 }
 
@@ -196,6 +223,25 @@ export interface ResumeProfile {
   created_at: string;
 }
 
+export interface ResumeProfileUpdate {
+  raw_text: string;
+  skills: string[];
+  job_titles: string[];
+  experience_years: number | null;
+  education: string[];
+}
+
+export interface ResumeTextResponse {
+  raw_text: string;
+}
+
+export interface ParsedResumeData {
+  skills: string[];
+  job_titles: string[];
+  experience_years: number | null;
+  education: string[];
+}
+
 export interface MatchedJob {
   job: Job;
   match_score: number;
@@ -213,4 +259,14 @@ export interface CoverLetterResponse {
   text: string;
   job_id: string;
   matched_skills: string[];
+}
+
+export interface ApplicationPackResponse {
+  resume_latex: string;
+  cover_letter_latex: string;
+  resume_pdf_base64: string;
+  cover_letter_pdf_base64: string;
+  matched_job_skills: string[];
+  unmatched_job_skills: string[];
+  review_note: string;
 }

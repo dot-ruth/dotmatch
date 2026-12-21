@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from main import app
 from routes import jobs as jobs_routes
 from services.job_store import JobStore
+from services.resume_service import extract_education, extract_job_titles, extract_skills
 
 client = TestClient(app)
 
@@ -61,6 +62,46 @@ def test_upload_txt_extracts_text(tmp_path, monkeypatch):
     assert "python" in resp.json()["skills"]
 
 
+def test_upload_keeps_resume_text_beyond_legacy_5000_character_cap(tmp_path, monkeypatch):
+    _fresh_store(tmp_path, monkeypatch)
+    text = "Python engineer\n" + ("Project detail. " * 500)
+
+    response = _upload("cv.txt", text.encode())
+
+    assert response.status_code == 200, response.text
+    assert response.json()["raw_text"] == text
+
+
+def test_skill_matching_does_not_treat_substrings_as_skills():
+    false_positives = "Google engineers go to work; next steps and this CV are unrelated."
+    assert extract_skills(false_positives) == []
+
+    explicit_skills = "Skills\nGo, Python, TypeScript"
+    assert {"go", "python", "typescript"}.issubset(extract_skills(explicit_skills))
+    assert "fastapi" in extract_skills("Fast\nAPI")
+
+
+def test_title_matching_ignores_general_prose():
+    text = (
+        "Profile: I support software engineering teams.\n"
+        "Experience\nBackend Engineer at Acme\n"
+        "Developer tools and engineering practices"
+    )
+    assert extract_job_titles(text) == ["backend engineer"]
+
+
+def test_education_extraction_stays_within_education_section():
+    text = (
+        "Education\nBachelor of Science in Computer Science\n"
+        "University of Addis Ababa, 2019\n"
+        "Experience\nSenior Software Engineer at Acme"
+    )
+    assert extract_education(text) == [
+        "Bachelor of Science in Computer Science",
+        "University of Addis Ababa, 2019",
+    ]
+
+
 def test_upload_rejects_legacy_doc(tmp_path, monkeypatch):
     _fresh_store(tmp_path, monkeypatch)
     resp = _upload("cv.doc", b"\xd0\xcf\xe0\xe0\x01\x00", "application/msword")
@@ -86,6 +127,67 @@ def test_upload_rejects_empty_text(tmp_path, monkeypatch):
     resp = _upload("cv.txt", b"   \n\t  ")
     assert resp.status_code == 400
     assert "text" in resp.json()["detail"].lower()
+
+
+def test_extract_endpoint_returns_text_without_saving_profile(tmp_path, monkeypatch):
+    store = _fresh_store(tmp_path, monkeypatch)
+    response = client.post(
+        "/api/jobs/resume/extract",
+        files={"file": ("cv.txt", b"Python engineer with FastAPI experience.")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["raw_text"] == "Python engineer with FastAPI experience."
+    assert store.get_resume() is None
+
+
+def test_parse_endpoint_reextracts_reviewed_text_without_saving_profile(tmp_path, monkeypatch):
+    store = _fresh_store(tmp_path, monkeypatch)
+    response = client.post(
+        "/api/jobs/resume/parse",
+        json={
+            "raw_text": (
+                "Google engineers go to work; next steps and this CV are unrelated.\n"
+                "Education\nBachelor of Science in Computer Science\n"
+                "Experience\nBackend Engineer at Acme"
+            )
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["skills"] == []
+    assert response.json()["job_titles"] == ["backend engineer"]
+    assert response.json()["education"] == ["Bachelor of Science in Computer Science"]
+    assert store.get_resume() is None
+
+
+def test_resume_profile_edits_are_saved(tmp_path, monkeypatch):
+    store = _fresh_store(tmp_path, monkeypatch)
+    store.store_resume(
+        filename="cv.txt",
+        raw_text="Original extracted text",
+        skills=["python"],
+        job_titles=["engineer"],
+        experience_years=2.0,
+        education=[],
+    )
+
+    response = client.put(
+        "/api/jobs/resume/profile",
+        json={
+            "raw_text": "Corrected CV text",
+            "skills": ["Python", "FastAPI"],
+            "job_titles": ["Backend Engineer"],
+            "experience_years": 5,
+            "education": ["BSc in Computer Science"],
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["raw_text"] == "Corrected CV text"
+    assert response.json()["skills"] == ["Python", "FastAPI"]
+    assert store.get_resume()["filename"] == "cv.txt"
+    assert store.get_resume()["experience_years"] == 5
 
 
 def test_list_and_search_tolerate_partial_jobs(tmp_path, monkeypatch):

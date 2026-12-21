@@ -19,7 +19,7 @@ TECH_SKILLS = {
     "javascript": ["javascript", "js", "es6", "es2015", "ecmascript"],
     "typescript": ["typescript", "ts"],
     "java": ["java", "jvm"],
-    "go": ["go", "golang"],
+    "go": ["golang"],
     "rust": ["rust", "rustlang"],
     "ruby": ["ruby", "rails", "ruby on rails", "ror"],
     "php": ["php", "laravel", "symfony", "wordpress"],
@@ -41,7 +41,7 @@ TECH_SKILLS = {
     "vue": ["vue", "vuejs", "vue.js", "vue3", "vue2"],
     "angular": ["angular", "angularjs", "ng"],
     "svelte": ["svelte", "sveltekit"],
-    "next.js": ["next.js", "nextjs", "next"],
+    "next.js": ["next.js", "nextjs"],
     "nuxt": ["nuxt", "nuxtjs"],
     "remix": ["remix"],
     "html": ["html", "html5"],
@@ -57,7 +57,7 @@ TECH_SKILLS = {
     "spring": ["spring", "spring boot", "springboot"],
     "rails": ["rails", "ruby on rails"],
     "graphql": ["graphql", "graphQL", "apollo", "relay"],
-    "rest": ["rest", "restapi", "rest api", "restful"],
+    "rest": ["restapi", "rest api", "restful"],
     "grpc": ["grpc", "gRPC"],
     # Databases
     "postgresql": ["postgresql", "postgres", "psql"],
@@ -89,7 +89,7 @@ TECH_SKILLS = {
     "machine learning": ["machine learning", "ml"],
     "deep learning": ["deep learning", "dl"],
     "nlp": ["nlp", "natural language processing"],
-    "computer vision": ["computer vision", "cv", "image processing"],
+    "computer vision": ["computer vision", "image processing"],
     "tensorflow": ["tensorflow", "tf"],
     "pytorch": ["pytorch", "torch"],
     "keras": ["keras"],
@@ -179,25 +179,44 @@ EXPERIENCE_PATTERNS = [
     r"(\d+)\+?\s*years?\s*(?:professional|relevant|work)",
 ]
 
-EDUCATION_PATTERNS = [
-    r"(?:bachelor(?:'s)?|b\.?s\.?|b\.?a\.?|b\.?eng\.?|b\.?tech\.?)\s*(?:degree)?\s*(?:of\s+)?(?:science|arts|engineering|technology|computer)?\s*(?:in\s+([\w\s]+))?",
-    r"(?:master(?:'s)?|m\.?s\.?|m\.?a\.?|m\.?eng\.?|m\.?tech\.?|mba)\s*(?:degree)?\s*(?:of\s+)?(?:science|arts|engineering|technology|business|computer)?\s*(?:in\s+([\w\s]+))?",
-    r"(?:ph\.?d|doctorate|doctoral|d\.?phil\.?)\s*(?:in\s+([\w\s]+))?",
-    r"(?:associate(?:'s)?|a\.?s\.?|a\.?a\.?)\s*(?:degree)?\s*(?:in\s+([\w\s]+))?",
-    r"(?:university|college|institute)\s+(?:of\s+)?([\w\s]+?)(?:\s*,|\s*\.|\s*$)",
-]
+def _phrase_pattern(phrase: str) -> str:
+    escaped = r"\s+".join(re.escape(word) for word in phrase.split())
+    return rf"(?<!\w){escaped}(?!\w)"
+
+
+def _mentions_go_language(text: str) -> bool:
+    skills_header = re.compile(
+        r"^\s*(?:technical\s+)?(?:skills|technologies|programming\s+languages)\s*:?\s*(.*)$",
+        re.I,
+    )
+    section_header = re.compile(
+        r"^\s*(?:experience|work experience|education|projects|certifications?|summary|profile)\s*:?\s*$",
+        re.I,
+    )
+    in_skills = False
+    for line in text.splitlines():
+        header = skills_header.match(line)
+        if header:
+            in_skills = True
+            if re.search(_phrase_pattern("go"), header.group(1), re.I):
+                return True
+        elif section_header.fullmatch(line):
+            in_skills = False
+        elif in_skills and re.search(_phrase_pattern("go"), line, re.I):
+            return True
+
+    return bool(re.search(r"\b(?:in|with|using)\s+Go\b", text, re.I))
 
 
 def extract_skills(text: str) -> list[str]:
     """Extract technical skills from resume text with context awareness."""
-    text_lower = text.lower()
     found = {}
 
     for skill_name, patterns in TECH_SKILLS.items():
-        for pattern in patterns:
-            if pattern in text_lower:
-                found[skill_name] = pattern
-                break
+        if any(re.search(_phrase_pattern(pattern), text, re.IGNORECASE) for pattern in patterns) or (
+            skill_name == "go" and _mentions_go_language(text)
+        ):
+            found[skill_name] = True
 
     priority_order = [
         "python", "javascript", "typescript", "java", "go", "rust", "ruby", "php", "swift", "kotlin",
@@ -224,37 +243,17 @@ def extract_skills(text: str) -> list[str]:
 
 def extract_job_titles(text: str) -> list[str]:
     """Extract job titles from resume text with better context."""
-    text_lower = text.lower()
     titles = []
+    generic_titles = {"developer", "engineer", "architect", "consultant"}
 
     for title in JOB_TITLE_KEYWORDS:
-        if title in text_lower and title not in titles:
+        if title not in generic_titles and re.search(_phrase_pattern(title), text, re.IGNORECASE):
             titles.append(title)
 
-    section_headers = [
-        r"(?:experience|work\s+experience|employment|professional\s+experience|work\s+history)",
-        r"(?:education|academic|qualification)",
-        r"(?:summary|objective|profile|about)",
-    ]
-
-    for header_pattern in section_headers:
-        match = re.search(header_pattern, text_lower)
-        if match:
-            section_text = text_lower[match.end():match.end() + 2000]
-            for title in JOB_TITLE_KEYWORDS:
-                if title in section_text and title not in titles:
-                    titles.append(title)
-
-    if not titles:
-        lines = text.split("\n")
-        for line in lines[:30]:
-            line_lower = line.lower().strip()
-            if (
-                any(kw in line_lower for kw in ["engineer", "developer", "architect", "lead", "manager"])
-                and len(line.strip()) < 80
-                and line.strip() not in titles
-            ):
-                titles.append(line.strip())
+    for line in text.splitlines():
+        normalized = re.sub(r"\s+", " ", line).strip(" \t-*•")
+        if normalized.casefold() in generic_titles and normalized.casefold() not in titles:
+            titles.append(normalized.casefold())
 
     seen = set()
     unique = []
@@ -296,33 +295,40 @@ def extract_experience_years(text: str) -> float | None:
 
 
 def extract_education(text: str) -> list[str]:
-    """Extract education info from resume text."""
-    found = []
+    """Extract education entries one line at a time to avoid swallowing later sections."""
+    found: list[str] = []
+    in_education = False
+    education_heading = re.compile(r"^(?:education|academic background|qualifications?)\s*:?\s*$", re.I)
+    other_heading = re.compile(
+        r"^(?:experience|work experience|employment|skills|projects|certifications?|"
+        r"summary|objective|profile|about|publications?)\s*:?\s*$",
+        re.I,
+    )
+    education_term = re.compile(
+        r"\b(?:bachelor|master|associate|ph\.?d|doctorate|doctoral|mba|"
+        r"b\.?s\.?c?\.?|b\.?a\.?|b\.?eng\.?|b\.?tech\.?|"
+        r"m\.?s\.?c?\.?|m\.?a\.?|m\.?eng\.?|m\.?tech\.?|"
+        r"university|college|institute)\b",
+        re.I,
+    )
 
-    for pattern in EDUCATION_PATTERNS:
-        matches = re.finditer(pattern, text, re.IGNORECASE)
-        for match in matches:
-            full_match = match.group(0).strip()
-            if len(full_match) > 5:
-                cleaned = re.sub(r'\s+', ' ', full_match).title()
-                if cleaned not in found:
-                    found.append(cleaned)
+    for line in text.splitlines():
+        cleaned = re.sub(r"\s+", " ", line).strip(" \t-*•")
+        if not cleaned:
+            continue
+        if education_heading.fullmatch(cleaned):
+            in_education = True
+            continue
+        if other_heading.fullmatch(cleaned):
+            in_education = False
+            continue
+        if in_education or education_term.search(cleaned):
+            if cleaned.casefold() not in {entry.casefold() for entry in found}:
+                found.append(cleaned)
+            if len(found) == 5:
+                break
 
-    if not found:
-        education_keywords = [
-            r"(?:bachelor|master|phd|doctorate|mba|b\.?s\.?|m\.?s\.?|b\.?a\.?|m\.?a\.?)",
-        ]
-        for pattern in education_keywords:
-            matches = re.finditer(pattern, text, re.IGNORECASE)
-            for match in matches:
-                start = max(0, match.start() - 20)
-                end = min(len(text), match.end() + 60)
-                context = text[start:end].strip()
-                cleaned = re.sub(r'\s+', ' ', context).title()
-                if cleaned not in found and len(cleaned) > 10:
-                    found.append(cleaned)
-
-    return found[:5]
+    return found
 
 
 def extract_text_from_pdf(content: bytes) -> str:

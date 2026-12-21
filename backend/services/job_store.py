@@ -209,6 +209,28 @@ class JobStore:
         with self._lock:
             return self._resume
 
+    def update_resume_profile(
+        self,
+        raw_text: str,
+        skills: list[str],
+        job_titles: list[str],
+        experience_years: float | None,
+        education: list[str],
+    ) -> dict | None:
+        """Update user-reviewed resume fields without changing the original upload metadata."""
+        with self._lock:
+            if self._resume is None:
+                return None
+            self._resume.update(
+                raw_text=raw_text,
+                skills=skills,
+                job_titles=job_titles,
+                experience_years=experience_years,
+                education=education,
+            )
+            self._save_snapshot()
+            return self._resume
+
     def _save_snapshot(self) -> None:
         """Persist jobs + resume to disk via an atomic replace. Never crashes the app."""
         with self._lock:
