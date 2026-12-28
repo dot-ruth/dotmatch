@@ -132,7 +132,11 @@ make typecheck  # mypy (backend)
 
 ## Configuration
 
-Everything is optional — local dev works with the defaults.
+Everything is optional — local dev works with the defaults. For local runs the
+backend also reads `backend/.env` (`KEY=VALUE` lines, optional quotes) and fills
+in any variables the real environment has not already set, so a Git-ignored
+`backend/.env` can hold `GEMINI_API_KEY`; real environment variables always win.
+
 
 | Variable | Where | Default | Purpose |
 |----------|-------|---------|---------|
@@ -143,7 +147,7 @@ Everything is optional — local dev works with the defaults.
 | `DOTMATCH_SNAPSHOT` | backend | `backend/data/store.json` | Where the job/resume snapshot is written |
 | `JOOBLE_API_KEY` | backend | unset | Jooble API key; when unset the Jooble source is skipped |
 | `GEMINI_API_KEY` | backend | unset | Enables consent-based CV and cover-letter generation |
-| `GEMINI_MODEL` | backend | `gemini-helium` | Gemini model used for application document generation |
+| `GEMINI_MODEL` | backend | `gemini-3.1-flash-lite` | Gemini model used for application document generation |
 | `LATEX_COMPILER` | backend | auto-detect | Optional compiler executable/path; otherwise tries Tectonic, pdfLaTeX, XeLaTeX, then LuaLaTeX |
 | `DOTMATCH_MCP_ALLOWED_HOSTS` | backend | localhost only | Comma-separated MCP Host allowlist; set the deployed API hostname |
 | `DOTMATCH_MCP_ALLOWED_ORIGINS` | backend | local frontend origins | Comma-separated browser Origin allowlist for MCP |

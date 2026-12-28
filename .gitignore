@@ -35,6 +35,8 @@ skills-lock.json
 
 # Local runtime data (job snapshot)
 /backend/data/
+# Local tools (downloaded Tectonic binary)
+/backend/tools/
 
 # IDE
 .vscode/

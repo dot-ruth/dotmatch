@@ -423,7 +423,7 @@ async def generate_application_content(
             "Gemini generation is not configured. Set GEMINI_API_KEY on the backend and restart the API."
         )
 
-    model = os.environ.get("GEMINI_MODEL", "gemini-helium").strip()
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", model):
         raise GeminiConfigurationError("GEMINI_MODEL contains invalid characters")
 
@@ -460,7 +460,7 @@ async def generate_application_content(
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=10.0)) as client:
             response = await client.post(
                 url,
                 headers={"x-goog-api-key": api_key},
@@ -476,6 +476,11 @@ async def generate_application_content(
         raise GeminiRateLimitError(
             "Gemini's rate limit or quota was reached. Check the model quota and billing "
             "for this API key in Google AI Studio, then retry."
+        )
+    if response.status_code in (502, 503, 504):
+        logger.warning("Gemini temporarily unavailable (HTTP %s)", response.status_code)
+        raise ApplicationGenerationError(
+            "Gemini is temporarily overloaded or unavailable. Retry generation in a few minutes."
         )
     if response.is_error:
         logger.warning("Gemini generation failed with HTTP %s", response.status_code)

@@ -7,6 +7,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
+import env_loader  # noqa: F401  # loads backend/.env before config is read
+
+try:
+    import truststore
+
+    # Verify TLS against the system trust store (corporate proxies, Windows store).
+    truststore.inject_into_ssl()
+except (ImportError, OSError):  # pragma: no cover - optional platform support
+    pass
 from mcp_server import mcp_http_app, mcp_server
 from routes.jobs import router as jobs_router
 from services.rate_limit import RateLimiter

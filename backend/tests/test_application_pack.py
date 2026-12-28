@@ -188,7 +188,7 @@ def test_gemini_request_uses_backend_key_and_structured_output(monkeypatch):
     )
 
     assert result.name == "Ruth Doe"
-    assert captured["url"].endswith("/models/gemini-helium:generateContent")
+    assert captured["url"].endswith("/models/gemini-3.1-flash-lite:generateContent")
     assert captured["headers"] == {"x-goog-api-key": "test-key"}
     assert captured["payload"]["generationConfig"]["responseMimeType"] == "application/json"
 
